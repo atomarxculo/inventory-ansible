@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Reporte de Sistemas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        .group-header { 
+            background-color: #2196F3; 
+            color: white; 
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        .small-text { font-size: 0.85em; }
+        .docker-link {
+            background-color: #2196F3;
+            color: white;
+            padding: 5px 10px;
+            text-decoration: none;
+            border-radius: 3px;
+            font-size: 0.9em;
+            display: inline-block;
+        }
+        .docker-link:hover {
+            background-color: #1976D2;
+        }
+        .no-docker {
+            color: #999;
+            font-style: italic;
+        }
+        .header-links {
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+        .header-links a {
+            margin-right: 15px;
+            color: #2196F3;
+            text-decoration: none;
+        }
+        .header-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>Reporte de Sistemas - {{ ansible_date_time.date }}</h1>
+    
+    {% for group in groups | sort %}
+    {% if group != 'all' and group != 'ungrouped' %}
+    <div class="group-header">
+        <h2>Grupo: {{ group | upper }}</h2>
+    </div>
+    
+    <table>
+        <tr>
+            <th>Nombre</th>
+            <th>Sistema Operativo</th>
+            <th>nº CPU</th>
+            <th>RAM (GB)</th>
+            <th>Interfaces de Red (IP)</th>
+            <th>Discos (Tamaño Total)</th>
+            <th>Contenedores Docker</th>
+        </tr>
+        
+        {% for host in groups[group] | sort %}
+        {% if host in hostvars and hostvars[host].ansible_hostname is defined %}
+        <tr>
+            <td>{{ hostvars[host].ansible_hostname }}</td>
+            <td>{{ hostvars[host].ansible_distribution }} {{ hostvars[host].ansible_distribution_version }}</td>
+            <td>{{ hostvars[host].ansible_processor_cores | default(hostvars[host].ansible_processor_count) }}</td>
+            <td>{{ (hostvars[host].ansible_memtotal_mb / 1024) | round(0) | int }}</td>
+            <td>
+                {% for interface in hostvars[host].ansible_interfaces %}
+                    {% if interface != 'lo' and 'docker' not in interface and 'veth' not in interface and 'br-' not in interface %}
+                        {% if hostvars[host]['ansible_' + interface] is defined and hostvars[host]['ansible_' + interface].ipv4 is defined %}
+                            {{ hostvars[host].ansible_hostname }} - {{ interface }}: {{ hostvars[host]['ansible_' + interface].ipv4.address }}<br>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </td>
+            <td>
+                {% for mount in hostvars[host].ansible_mounts %}
+                    {% if mount.fstype not in ['tmpfs', 'devtmpfs', 'squashfs'] and '/snap/' not in mount.mount %}
+                        {% set size_gb = (mount.size_total / 1024 / 1024 / 1024) %}
+                        {% if size_gb < 10 %}
+                            {{ mount.mount }} ({{ "%.1f" | format(size_gb) }}G)
+                        {% else %}
+                            {{ mount.mount }} ({{ size_gb | round(0) | int }}G)
+                        {% endif %}
+                        <br>
+                    {% endif %}
+                {% endfor %}
+            </td>
+            <td>
+                {% if hostvars[host].docker_containers is defined and hostvars[host].docker_containers | length > 0 %}
+                    <a href="#{{ hostvars[host].ansible_hostname }}" onclick="window.open('contenedores_{{ ansible_date_time.date }}.html#{{ hostvars[host].ansible_hostname }}', '_blank'); return false;" class="docker-link">
+                        {{ hostvars[host].docker_containers | length }} contenedor(es)
+                    </a>
+                {% else %}
+                    <span class="no-docker">Sin contenedores</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endif %}
+        {% endfor %}
+    </table>
+    {% endif %}
+    {% endfor %}
+</body>
+</html>

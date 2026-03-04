@@ -1,0 +1,39 @@
+# roles/docker_info/tasks/main.yml
+---
+- name: Obtener lista de contenedores Docker (todos)
+  command: docker ps -a --format "table {{ '{{' }}.Names{{ '}}' }}|{{ '{{' }}.Image{{ '}}' }}|{{ '{{' }}.Status{{ '}}' }}|{{ '{{' }}.Ports{{ '}}' }}"
+  register: docker_containers_raw
+  when: docker_installed.rc == 0
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Obtener IDs de contenedores
+  command: docker ps -aq
+  register: docker_ids_raw
+  when: docker_installed.rc == 0
+  changed_when: false
+  failed_when: false
+  become: true
+  
+- name: Obtener inspección detallada de contenedores
+  command: docker inspect {{ docker_ids_raw.stdout_lines | join(' ') }}
+  register: docker_inspect_raw
+  when: 
+    - docker_installed.rc == 0
+    - docker_ids_raw.stdout_lines | length > 0
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Procesar información de contenedores
+  set_fact:
+    docker_containers: "{{ docker_containers_raw.stdout_lines[1:] | default([]) }}"
+    docker_inspect: "{{ docker_inspect_raw.stdout | default('[]') | from_json }}"
+  when: docker_installed.rc == 0 and docker_containers_raw.stdout_lines is defined
+  
+- name: Establecer variable vacía si no hay Docker
+  set_fact:
+    docker_containers: []
+    docker_inspect: []
+  when: docker_installed.rc != 0 or docker_containers_raw.stdout_lines is not defined

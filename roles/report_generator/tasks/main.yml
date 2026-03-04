@@ -1,0 +1,15 @@
+# roles/report_generator/tasks/main.yml
+---
+- name: Generar reporte de contenedores HTML
+  template:
+    src: contenedores_template.j2
+    dest: "{{ docker_file }}"
+  run_once: true
+  delegate_to: localhost
+
+- name: Generar reporte HTML con template
+  template:
+    src: reporte_template.j2
+    dest: "{{ reporte_file }}"
+  run_once: true
+  delegate_to: localhost

@@ -1,0 +1,9 @@
+# roles/common/tasks/main.yml
+---
+- name: Establecer variables de fecha para reportes
+  set_fact:
+    reporte_fecha: "{{ ansible_facts['date_time']['date'] }}"
+    reporte_file: "./reporte_sistemas_{{ ansible_facts['date_time']['date'] }}.html"
+    docker_file: "./contenedores_{{ ansible_facts['date_time']['date'] }}.html"
+  run_once: true
+  delegate_to: localhost

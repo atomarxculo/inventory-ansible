@@ -1,0 +1,8 @@
+# roles/docker_check/tasks/main.yml
+---
+- name: Verificar si Docker está instalado
+  command: which docker
+  register: docker_installed
+  changed_when: false
+  failed_when: false
+  ignore_unreachable: true

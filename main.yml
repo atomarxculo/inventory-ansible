@@ -1,0 +1,12 @@
+---
+- name: Generar reporte del sistema en HTML
+  hosts: all
+  gather_facts: yes
+  ignore_unreachable: yes
+  serial: 0
+  
+  roles:
+    - role: common
+    - role: docker_check
+    - role: docker_info
+    - role: report_generator
